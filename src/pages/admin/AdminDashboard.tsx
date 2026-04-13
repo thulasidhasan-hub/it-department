@@ -2,44 +2,76 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, FileText, BookOpen, Layers, Upload, TrendingUp, UserCheck, UserX, UserMinus } from "lucide-react";
+import { Users, FileText, BookOpen, Layers, Upload, TrendingUp, UserCheck, UserX, UserMinus, Bell } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
-const stats = [
-  { label: "Total Students", value: "1,240", icon: Users, change: "+12 this week" },
-  { label: "Materials Uploaded", value: "3,542", icon: FileText, change: "+28 this week" },
-  { label: "Active Semesters", value: "8", icon: BookOpen, change: "Current" },
-  { label: "Departments", value: "5", icon: Layers, change: "Active" },
-];
+interface ProfileRow {
+  name: string;
+  register_number: string | null;
+  last_login: string | null;
+  user_id: string;
+}
 
-const studentActivity = {
-  loggedInToday: [
-    { name: "Rahul Kumar", regNo: "2024IT001", lastLogin: "09:15 AM" },
-    { name: "Priya Sharma", regNo: "2024IT002", lastLogin: "10:30 AM" },
-    { name: "Amit Patel", regNo: "2024IT003", lastLogin: "08:45 AM" },
-  ],
-  notLoggedInToday: [
-    { name: "Sneha Reddy", regNo: "2024IT004", lastLogin: "Apr 11, 2026" },
-    { name: "Vikram Singh", regNo: "2024IT005", lastLogin: "Apr 10, 2026" },
-  ],
-  neverLoggedIn: [
-    { name: "Deepak Joshi", regNo: "2024IT010", lastLogin: "Never" },
-    { name: "Kavita Nair", regNo: "2024IT011", lastLogin: "Never" },
-  ],
-};
-
-const recentUploads = [
-  { title: "Data Structures - Unit 5", subject: "DS", date: "Apr 12" },
-  { title: "DBMS Lab Manual", subject: "DBMS", date: "Apr 11" },
-  { title: "OS - Process Scheduling Notes", subject: "OS", date: "Apr 10" },
-];
+interface NotificationRow {
+  id: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  details: any;
+  created_at: string;
+}
 
 export default function AdminDashboard() {
+  const [profiles, setProfiles] = useState<ProfileRow[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
+  const [stats, setStats] = useState({ students: 0, files: 0, semesters: 0, departments: 0 });
+
+  useEffect(() => {
+    // Fetch student profiles
+    supabase.from("profiles").select("name, register_number, last_login, user_id").then(({ data }) => {
+      setProfiles(data ?? []);
+      setStats(prev => ({ ...prev, students: (data ?? []).length }));
+    });
+
+    // Fetch notifications
+    supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(20)
+      .then(({ data }) => setNotifications(data ?? []));
+
+    // Fetch counts
+    supabase.from("files").select("id", { count: "exact", head: true }).then(({ count }) =>
+      setStats(prev => ({ ...prev, files: count ?? 0 })));
+    supabase.from("semesters").select("id", { count: "exact", head: true }).then(({ count }) =>
+      setStats(prev => ({ ...prev, semesters: count ?? 0 })));
+    supabase.from("departments").select("id", { count: "exact", head: true }).then(({ count }) =>
+      setStats(prev => ({ ...prev, departments: count ?? 0 })));
+  }, []);
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const loggedInToday = profiles.filter(p => p.last_login && p.last_login.startsWith(today));
+  const notLoggedInToday = profiles.filter(p => p.last_login && !p.last_login.startsWith(today));
+  const neverLoggedIn = profiles.filter(p => !p.last_login);
+
+  const formatTime = (iso: string | null) => {
+    if (!iso) return "Never";
+    const d = new Date(iso);
+    return d.toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" });
+  };
+
+  const statCards = [
+    { label: "Total Students", value: stats.students.toString(), icon: Users, change: "Registered" },
+    { label: "Materials Uploaded", value: stats.files.toString(), icon: FileText, change: "Files" },
+    { label: "Active Semesters", value: stats.semesters.toString(), icon: BookOpen, change: "Current" },
+    { label: "Departments", value: stats.departments.toString(), icon: Layers, change: "Active" },
+  ];
+
   return (
     <AppLayout variant="admin" title="Admin Dashboard">
       <div className="space-y-6 animate-fade-in">
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats.map((s) => (
+          {statCards.map((s) => (
             <Card key={s.label}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
@@ -75,16 +107,17 @@ export default function AdminDashboard() {
               <CardTitle className="text-sm flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-success" />
                 Logged In Today
-                <Badge className="bg-success/10 text-success ml-auto">{studentActivity.loggedInToday.length}</Badge>
+                <Badge className="bg-success/10 text-success ml-auto">{loggedInToday.length}</Badge>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              {studentActivity.loggedInToday.map((s) => (
-                <div key={s.regNo} className="flex items-center gap-3 p-2 rounded-lg bg-success/5 border border-success/10">
+            <CardContent className="space-y-2 max-h-60 overflow-auto">
+              {loggedInToday.length === 0 && <p className="text-xs text-muted-foreground">No logins today yet</p>}
+              {loggedInToday.map((s) => (
+                <div key={s.user_id} className="flex items-center gap-3 p-2 rounded-lg bg-success/5 border border-success/10">
                   <div className="h-2 w-2 rounded-full bg-success" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-foreground">{s.name}</p>
-                    <p className="text-xs text-muted-foreground">{s.regNo} • {s.lastLogin}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">{s.register_number} • {formatTime(s.last_login)}</p>
                   </div>
                 </div>
               ))}
@@ -97,16 +130,17 @@ export default function AdminDashboard() {
               <CardTitle className="text-sm flex items-center gap-2">
                 <UserX className="h-4 w-4 text-destructive" />
                 Not Logged In Today
-                <Badge className="bg-destructive/10 text-destructive ml-auto">{studentActivity.notLoggedInToday.length}</Badge>
+                <Badge className="bg-destructive/10 text-destructive ml-auto">{notLoggedInToday.length}</Badge>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              {studentActivity.notLoggedInToday.map((s) => (
-                <div key={s.regNo} className="flex items-center gap-3 p-2 rounded-lg bg-destructive/5 border border-destructive/10">
+            <CardContent className="space-y-2 max-h-60 overflow-auto">
+              {notLoggedInToday.length === 0 && <p className="text-xs text-muted-foreground">—</p>}
+              {notLoggedInToday.map((s) => (
+                <div key={s.user_id} className="flex items-center gap-3 p-2 rounded-lg bg-destructive/5 border border-destructive/10">
                   <div className="h-2 w-2 rounded-full bg-destructive" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-foreground">{s.name}</p>
-                    <p className="text-xs text-muted-foreground">{s.regNo} • Last: {s.lastLogin}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">{s.register_number} • Last: {formatTime(s.last_login)}</p>
                   </div>
                 </div>
               ))}
@@ -119,16 +153,17 @@ export default function AdminDashboard() {
               <CardTitle className="text-sm flex items-center gap-2">
                 <UserMinus className="h-4 w-4 text-muted-foreground" />
                 Never Logged In
-                <Badge variant="secondary" className="ml-auto">{studentActivity.neverLoggedIn.length}</Badge>
+                <Badge variant="secondary" className="ml-auto">{neverLoggedIn.length}</Badge>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              {studentActivity.neverLoggedIn.map((s) => (
-                <div key={s.regNo} className="flex items-center gap-3 p-2 rounded-lg bg-muted/50 border border-border">
+            <CardContent className="space-y-2 max-h-60 overflow-auto">
+              {neverLoggedIn.length === 0 && <p className="text-xs text-muted-foreground">All students have logged in</p>}
+              {neverLoggedIn.map((s) => (
+                <div key={s.user_id} className="flex items-center gap-3 p-2 rounded-lg bg-muted/50 border border-border">
                   <div className="h-2 w-2 rounded-full bg-muted-foreground/40" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-foreground">{s.name}</p>
-                    <p className="text-xs text-muted-foreground">{s.regNo} • {s.lastLogin}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">{s.register_number} • Never</p>
                   </div>
                 </div>
               ))}
@@ -136,20 +171,22 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Recent Uploads */}
+        {/* Recent Login Notifications */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Recent Uploads</CardTitle>
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Bell className="h-4 w-4 text-accent" /> Recent Login Notifications
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {recentUploads.map((u, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                <FileText className="h-5 w-5 text-accent" />
+          <CardContent className="space-y-2 max-h-60 overflow-auto">
+            {notifications.length === 0 && <p className="text-xs text-muted-foreground">No notifications yet</p>}
+            {notifications.map((n) => (
+              <div key={n.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                <div className={`h-2 w-2 rounded-full ${n.is_read ? "bg-muted-foreground/30" : "bg-accent"}`} />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">{u.title}</p>
-                  <p className="text-xs text-muted-foreground">{u.subject} • {u.date}</p>
+                  <p className="text-sm font-medium text-foreground">{n.message}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString("en-IN")}</p>
                 </div>
-                <Button variant="ghost" size="sm">Edit</Button>
               </div>
             ))}
           </CardContent>

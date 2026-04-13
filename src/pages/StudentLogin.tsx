@@ -12,10 +12,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function StudentLogin() {
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [regNo, setRegNo] = useState("");
+  const [password, setPassword] = useState("");
+  const [signupName, setSignupName] = useState("");
+  const [signupRegNo, setSignupRegNo] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { signIn, signUp } = useAuth();
@@ -24,6 +26,8 @@ export default function StudentLogin() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    // Student email format: registerNumber@student.dit.edu
+    const email = `${regNo}@student.dit.edu`;
     const { error } = await signIn(email, password);
     setIsLoading(false);
     if (error) {
@@ -37,7 +41,8 @@ export default function StudentLogin() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const { error } = await signUp(email, password, { name, register_number: regNo, role: "student" });
+    const email = signupEmail || `${signupRegNo}@student.dit.edu`;
+    const { error } = await signUp(email, signupPassword, { name: signupName, register_number: signupRegNo, role: "student" });
     setIsLoading(false);
     if (error) {
       toast({ title: "Sign up failed", description: error, variant: "destructive" });
@@ -66,8 +71,8 @@ export default function StudentLogin() {
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4 mt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
-                    <Input id="login-email" type="email" placeholder="student@dit.edu" value={email} onChange={e => setEmail(e.target.value)} required />
+                    <Label htmlFor="regNo">Register Number</Label>
+                    <Input id="regNo" placeholder="e.g. 621824205001" value={regNo} onChange={e => setRegNo(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="login-password">Password</Label>
@@ -88,19 +93,19 @@ export default function StudentLogin() {
                 <form onSubmit={handleSignUp} className="space-y-4 mt-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" placeholder="Rahul Kumar" value={name} onChange={e => setName(e.target.value)} required />
+                    <Input id="name" placeholder="Rahul Kumar" value={signupName} onChange={e => setSignupName(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="regNo">Register Number</Label>
-                    <Input id="regNo" placeholder="2024IT001" value={regNo} onChange={e => setRegNo(e.target.value)} required />
+                    <Label htmlFor="signup-regNo">Register Number</Label>
+                    <Input id="signup-regNo" placeholder="621824205001" value={signupRegNo} onChange={e => setSignupRegNo(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
-                    <Input id="signup-email" type="email" placeholder="student@dit.edu" value={email} onChange={e => setEmail(e.target.value)} required />
+                    <Label htmlFor="signup-email">Email (optional)</Label>
+                    <Input id="signup-email" type="email" placeholder="Leave blank to auto-generate" value={signupEmail} onChange={e => setSignupEmail(e.target.value)} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
-                    <Input id="signup-password" type="password" placeholder="Min 6 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} />
+                    <Input id="signup-password" type="password" placeholder="Min 6 characters" value={signupPassword} onChange={e => setSignupPassword(e.target.value)} required minLength={6} />
                   </div>
                   <Button type="submit" variant="hero" className="w-full" size="lg" disabled={isLoading}>
                     {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
