@@ -3,12 +3,15 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/hooks/useAuth";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import AdminLogin from "./pages/AdminLogin";
 import StudentLogin from "./pages/StudentLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import StudentDashboard from "./pages/student/StudentDashboard";
+import StudentMaterials from "./pages/student/StudentMaterials";
 
 const queryClient = new QueryClient();
 
@@ -18,14 +21,23 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/admin-login" element={<AdminLogin />} />
-          <Route path="/student-login" element={<StudentLogin />} />
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/student/dashboard" element={<StudentDashboard />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/admin-login" element={<AdminLogin />} />
+            <Route path="/student-login" element={<StudentLogin />} />
+            <Route path="/admin/dashboard" element={
+              <ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>
+            } />
+            <Route path="/student/dashboard" element={
+              <ProtectedRoute requiredRole="student"><StudentDashboard /></ProtectedRoute>
+            } />
+            <Route path="/student/materials" element={
+              <ProtectedRoute requiredRole="student"><StudentMaterials /></ProtectedRoute>
+            } />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
