@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select("role")
       .eq("user_id", userId)
       .maybeSingle();
-    setRole(data?.role ?? null);
+    return data?.role ?? null;
   };
 
   const fetchProfile = async (userId: string) => {
@@ -37,22 +37,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select("name, register_number, department")
       .eq("user_id", userId)
       .maybeSingle();
-    setProfile(data ?? null);
+    return data ?? null;
+  };
+
+  const notifyAdminOfLogin = async (userId: string, userName: string, regNo: string | null) => {
+    try {
+      const now = new Date();
+      const todayStr = now.toISOString().split("T")[0];
+      const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+      await supabase.from("notifications").insert({
+        user_id: userId,
+        message: `${userName} (${regNo ?? "N/A"}) logged in at ${timeStr}`,
+        type: "login",
+        details: { student_name: userName, register_number: regNo, login_date: todayStr, login_time: timeStr },
+      });
+
+      // Log activity
+      await supabase.from("activity_logs").insert({
+        user_id: userId,
+        action: "login",
+        details: { date: todayStr, time: timeStr },
+      });
+    } catch (e) {
+      console.error("Notification error:", e);
+    }
   };
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, sess) => {
+      async (event, sess) => {
         setSession(sess);
         setUser(sess?.user ?? null);
         if (sess?.user) {
-          await fetchRole(sess.user.id);
-          await fetchProfile(sess.user.id);
+          const userRole = await fetchRole(sess.user.id);
+          const userProfile = await fetchProfile(sess.user.id);
+          setRole(userRole);
+          setProfile(userProfile);
+
           // Update last_login
           await supabase
             .from("profiles")
             .update({ last_login: new Date().toISOString() })
             .eq("user_id", sess.user.id);
+
+          // Notify admin when student signs in
+          if (event === "SIGNED_IN" && userRole === "student" && userProfile) {
+            await notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number);
+          }
         } else {
           setRole(null);
           setProfile(null);
@@ -65,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
-        fetchRole(sess.user.id);
-        fetchProfile(sess.user.id);
+        fetchRole(sess.user.id).then(setRole);
+        fetchProfile(sess.user.id).then(setProfile);
       }
       setLoading(false);
     });
