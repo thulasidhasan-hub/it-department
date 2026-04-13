@@ -1,6 +1,8 @@
-import { Home, Shield, GraduationCap, BookOpen, Users, BarChart3, Settings, Bell, FileText, Layers } from "lucide-react";
+import { Home, Shield, GraduationCap, BookOpen, Users, BarChart3, Settings, Bell, FileText, Layers, LogOut } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -45,10 +47,17 @@ export function AppSidebar({ variant = "public" }: AppSidebarProps) {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const navigate = useNavigate();
   const currentPath = location.pathname;
+  const { user, signOut, profile } = useAuth();
 
   const items = variant === "admin" ? adminItems : variant === "student" ? studentItems : mainItems;
   const label = variant === "admin" ? "Admin Panel" : variant === "student" ? "Student Panel" : "Navigation";
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
 
   return (
     <Sidebar collapsible="icon">
@@ -89,7 +98,22 @@ export function AppSidebar({ variant = "public" }: AppSidebarProps) {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 space-y-2">
+        {user && !collapsed && (
+          <>
+            <div className="text-xs text-sidebar-foreground/60 truncate">
+              {profile?.name ?? user.email}
+            </div>
+            <Button variant="ghost" size="sm" className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4 mr-2" /> Sign Out
+            </Button>
+          </>
+        )}
+        {user && collapsed && (
+          <Button variant="ghost" size="icon" className="mx-auto text-sidebar-foreground/70" onClick={handleSignOut}>
+            <LogOut className="h-4 w-4" />
+          </Button>
+        )}
         {!collapsed && (
           <p className="text-xs text-sidebar-foreground/40 text-center">© 2026 DIT</p>
         )}
