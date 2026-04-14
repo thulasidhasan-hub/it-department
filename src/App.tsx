@@ -10,6 +10,12 @@ import NotFound from "./pages/NotFound";
 import AdminLogin from "./pages/AdminLogin";
 import StudentLogin from "./pages/StudentLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminDepartments from "./pages/admin/AdminDepartments";
+import AdminSemesters from "./pages/admin/AdminSemesters";
+import AdminSubjects from "./pages/admin/AdminSubjects";
+import AdminFiles from "./pages/admin/AdminFiles";
+import AdminStudents from "./pages/admin/AdminStudents";
+import AdminLogs from "./pages/admin/AdminLogs";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentMaterials from "./pages/student/StudentMaterials";
 
@@ -26,15 +32,15 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/admin-login" element={<AdminLogin />} />
             <Route path="/student-login" element={<StudentLogin />} />
-            <Route path="/admin/dashboard" element={
-              <ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>
-            } />
-            <Route path="/student/dashboard" element={
-              <ProtectedRoute requiredRole="student"><StudentDashboard /></ProtectedRoute>
-            } />
-            <Route path="/student/materials" element={
-              <ProtectedRoute requiredRole="student"><StudentMaterials /></ProtectedRoute>
-            } />
+            <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin/departments" element={<ProtectedRoute requiredRole="admin"><AdminDepartments /></ProtectedRoute>} />
+            <Route path="/admin/semesters" element={<ProtectedRoute requiredRole="admin"><AdminSemesters /></ProtectedRoute>} />
+            <Route path="/admin/subjects" element={<ProtectedRoute requiredRole="admin"><AdminSubjects /></ProtectedRoute>} />
+            <Route path="/admin/files" element={<ProtectedRoute requiredRole="admin"><AdminFiles /></ProtectedRoute>} />
+            <Route path="/admin/students" element={<ProtectedRoute requiredRole="admin"><AdminStudents /></ProtectedRoute>} />
+            <Route path="/admin/logs" element={<ProtectedRoute requiredRole="admin"><AdminLogs /></ProtectedRoute>} />
+            <Route path="/student/dashboard" element={<ProtectedRoute requiredRole="student"><StudentDashboard /></ProtectedRoute>} />
+            <Route path="/student/materials" element={<ProtectedRoute requiredRole="student"><StudentMaterials /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

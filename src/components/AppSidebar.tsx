@@ -28,9 +28,9 @@ const adminItems = [
   { title: "Departments", url: "/admin/departments", icon: Layers },
   { title: "Semesters", url: "/admin/semesters", icon: BookOpen },
   { title: "Subjects", url: "/admin/subjects", icon: FileText },
+  { title: "Upload Materials", url: "/admin/files", icon: Upload },
   { title: "Students", url: "/admin/students", icon: Users },
   { title: "Activity Logs", url: "/admin/logs", icon: Bell },
-  { title: "Settings", url: "/admin/settings", icon: Settings },
 ];
 
 const studentItems = [
