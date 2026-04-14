@@ -1,4 +1,4 @@
-import { Home, Shield, GraduationCap, BookOpen, Users, BarChart3, Settings, Bell, FileText, Layers, LogOut } from "lucide-react";
+import { Home, Shield, GraduationCap, BookOpen, Users, BarChart3, Bell, FileText, Layers, LogOut, Upload } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
