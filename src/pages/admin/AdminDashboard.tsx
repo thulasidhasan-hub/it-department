@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Users, FileText, BookOpen, Layers, Upload, TrendingUp, UserCheck, UserX, UserMinus, Bell } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Link } from "react-router-dom";
 
 interface ProfileRow {
   name: string;
@@ -93,10 +94,11 @@ export default function AdminDashboard() {
 
         {/* Quick Actions */}
         <div className="flex flex-wrap gap-2">
-          <Button variant="hero" size="sm"><Upload className="h-4 w-4 mr-1" /> Upload Material</Button>
-          <Button variant="outline" size="sm"><Users className="h-4 w-4 mr-1" /> Manage Students</Button>
-          <Button variant="outline" size="sm"><BookOpen className="h-4 w-4 mr-1" /> Add Semester</Button>
-          <Button variant="outline" size="sm"><Layers className="h-4 w-4 mr-1" /> Add Subject</Button>
+          <Button variant="hero" size="sm" asChild><Link to="/admin/files"><Upload className="h-4 w-4 mr-1" /> Upload Material</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link to="/admin/students"><Users className="h-4 w-4 mr-1" /> Manage Students</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link to="/admin/semesters"><BookOpen className="h-4 w-4 mr-1" /> Add Semester</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link to="/admin/subjects"><FileText className="h-4 w-4 mr-1" /> Add Subject</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link to="/admin/departments"><Layers className="h-4 w-4 mr-1" /> Departments</Link></Button>
         </div>
 
         {/* Student Activity Monitoring */}

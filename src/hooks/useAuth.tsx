@@ -59,6 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         action: "login",
         details: { date: todayStr, time: timeStr },
       });
+
+      // Trigger edge function for email alert
+      supabase.functions.invoke("notify-admin-login", {
+        body: { student_name: userName, register_number: regNo, login_time: timeStr },
+      }).catch(console.error);
     } catch (e) {
       console.error("Notification error:", e);
     }
