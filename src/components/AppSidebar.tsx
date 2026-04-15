@@ -1,4 +1,4 @@
-import { Home, Shield, GraduationCap, BookOpen, Users, BarChart3, Bell, FileText, Layers, LogOut, Upload } from "lucide-react";
+import { Home, Shield, GraduationCap, BookOpen, Users, BarChart3, Bell, FileText, Layers, LogOut, Upload, UserCircle } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -36,7 +36,7 @@ const adminItems = [
 const studentItems = [
   { title: "Dashboard", url: "/student/dashboard", icon: BarChart3 },
   { title: "Materials", url: "/student/materials", icon: BookOpen },
-  { title: "Bookmarks", url: "/student/bookmarks", icon: FileText },
+  { title: "My Profile", url: "/student/profile", icon: UserCircle },
 ];
 
 interface AppSidebarProps {
