@@ -18,6 +18,7 @@ import AdminStudents from "./pages/admin/AdminStudents";
 import AdminLogs from "./pages/admin/AdminLogs";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentMaterials from "./pages/student/StudentMaterials";
+import StudentProfile from "./pages/student/StudentProfile";
 
 const queryClient = new QueryClient();
 

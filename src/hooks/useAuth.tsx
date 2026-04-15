@@ -6,7 +6,7 @@ interface AuthContext {
   user: User | null;
   session: Session | null;
   role: "admin" | "student" | null;
-  profile: { name: string; register_number: string | null; department: string | null } | null;
+  profile: { name: string; register_number: string | null; department: string | null; email: string; last_login: string | null } | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, meta: { name: string; register_number?: string; role?: string }) => Promise<{ error: string | null }>;
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase
       .from("profiles")
-      .select("name, register_number, department")
+      .select("name, register_number, department, email, last_login")
       .eq("user_id", userId)
       .maybeSingle();
     return data ?? null;
