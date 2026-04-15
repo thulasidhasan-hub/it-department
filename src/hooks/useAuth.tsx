@@ -75,26 +75,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(sess);
         setUser(sess?.user ?? null);
         if (sess?.user) {
-          const userRole = await fetchRole(sess.user.id);
-          const userProfile = await fetchProfile(sess.user.id);
+          const [userRole, userProfile] = await Promise.all([
+            fetchRole(sess.user.id),
+            fetchProfile(sess.user.id),
+          ]);
           setRole(userRole);
           setProfile(userProfile);
+          setLoading(false);
 
-          // Update last_login
-          await supabase
+          // Fire-and-forget: update last_login & notifications
+          supabase
             .from("profiles")
             .update({ last_login: new Date().toISOString() })
-            .eq("user_id", sess.user.id);
+            .eq("user_id", sess.user.id)
+            .then(() => {});
 
-          // Notify admin when student signs in
           if (event === "SIGNED_IN" && userRole === "student" && userProfile) {
-            await notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number);
+            notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number).catch(console.error);
           }
         } else {
           setRole(null);
           setProfile(null);
+          setLoading(false);
         }
-        setLoading(false);
       }
     );
 
@@ -102,10 +105,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
-        fetchRole(sess.user.id).then(setRole);
-        fetchProfile(sess.user.id).then(setProfile);
+        Promise.all([
+          fetchRole(sess.user.id),
+          fetchProfile(sess.user.id),
+        ]).then(([r, p]) => {
+          setRole(r);
+          setProfile(p);
+          setLoading(false);
+        });
+      } else {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
