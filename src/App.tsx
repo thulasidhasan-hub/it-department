@@ -18,6 +18,7 @@ import AdminStudents from "./pages/admin/AdminStudents";
 import AdminLogs from "./pages/admin/AdminLogs";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentMaterials from "./pages/student/StudentMaterials";
+import StudentProfile from "./pages/student/StudentProfile";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ const App = () => (
             <Route path="/admin/logs" element={<ProtectedRoute requiredRole="admin"><AdminLogs /></ProtectedRoute>} />
             <Route path="/student/dashboard" element={<ProtectedRoute requiredRole="student"><StudentDashboard /></ProtectedRoute>} />
             <Route path="/student/materials" element={<ProtectedRoute requiredRole="student"><StudentMaterials /></ProtectedRoute>} />
+            <Route path="/student/profile" element={<ProtectedRoute requiredRole="student"><StudentProfile /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

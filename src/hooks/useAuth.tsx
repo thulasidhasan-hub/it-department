@@ -6,7 +6,7 @@ interface AuthContext {
   user: User | null;
   session: Session | null;
   role: "admin" | "student" | null;
-  profile: { name: string; register_number: string | null; department: string | null } | null;
+  profile: { name: string; register_number: string | null; department: string | null; email: string; last_login: string | null } | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, meta: { name: string; register_number?: string; role?: string }) => Promise<{ error: string | null }>;
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase
       .from("profiles")
-      .select("name, register_number, department")
+      .select("name, register_number, department, email, last_login")
       .eq("user_id", userId)
       .maybeSingle();
     return data ?? null;
@@ -75,26 +75,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(sess);
         setUser(sess?.user ?? null);
         if (sess?.user) {
-          const userRole = await fetchRole(sess.user.id);
-          const userProfile = await fetchProfile(sess.user.id);
+          const [userRole, userProfile] = await Promise.all([
+            fetchRole(sess.user.id),
+            fetchProfile(sess.user.id),
+          ]);
           setRole(userRole);
           setProfile(userProfile);
+          setLoading(false);
 
-          // Update last_login
-          await supabase
+          // Fire-and-forget: update last_login & notifications
+          supabase
             .from("profiles")
             .update({ last_login: new Date().toISOString() })
-            .eq("user_id", sess.user.id);
+            .eq("user_id", sess.user.id)
+            .then(() => {});
 
-          // Notify admin when student signs in
           if (event === "SIGNED_IN" && userRole === "student" && userProfile) {
-            await notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number);
+            notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number).catch(console.error);
           }
         } else {
           setRole(null);
           setProfile(null);
+          setLoading(false);
         }
-        setLoading(false);
       }
     );
 
@@ -102,17 +105,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
-        fetchRole(sess.user.id).then(setRole);
-        fetchProfile(sess.user.id).then(setProfile);
+        Promise.all([
+          fetchRole(sess.user.id),
+          fetchProfile(sess.user.id),
+        ]).then(([r, p]) => {
+          setRole(r);
+          setProfile(p);
+          setLoading(false);
+        });
+      } else {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error && data.user) {
+      const [userRole, userProfile] = await Promise.all([
+        fetchRole(data.user.id),
+        fetchProfile(data.user.id),
+      ]);
+      setUser(data.user);
+      setSession(data.session);
+      setRole(userRole);
+      setProfile(userProfile);
+      setLoading(false);
+
+      // Fire-and-forget notifications
+      supabase.from("profiles").update({ last_login: new Date().toISOString() }).eq("user_id", data.user.id).then(() => {});
+      if (userRole === "student" && userProfile) {
+        notifyAdminOfLogin(data.user.id, userProfile.name, userProfile.register_number).catch(console.error);
+      }
+    }
     return { error: error?.message ?? null };
   };
 
