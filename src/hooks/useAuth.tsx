@@ -122,7 +122,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error && data.user) {
+      const [userRole, userProfile] = await Promise.all([
+        fetchRole(data.user.id),
+        fetchProfile(data.user.id),
+      ]);
+      setUser(data.user);
+      setSession(data.session);
+      setRole(userRole);
+      setProfile(userProfile);
+      setLoading(false);
+
+      // Fire-and-forget notifications
+      supabase.from("profiles").update({ last_login: new Date().toISOString() }).eq("user_id", data.user.id).then(() => {});
+      if (userRole === "student" && userProfile) {
+        notifyAdminOfLogin(data.user.id, userProfile.name, userProfile.register_number).catch(console.error);
+      }
+    }
     return { error: error?.message ?? null };
   };
 
