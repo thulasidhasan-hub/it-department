@@ -2,10 +2,11 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, FileText, BookOpen, Layers, Upload, TrendingUp, UserCheck, UserX, UserMinus, Bell } from "lucide-react";
+import { Users, FileText, BookOpen, Layers, Upload, TrendingUp, UserCheck, UserX, UserMinus, Bell, BarChart3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 
 interface ProfileRow {
   name: string;
@@ -23,16 +24,40 @@ interface NotificationRow {
   created_at: string;
 }
 
+const CHART_COLORS = ["hsl(var(--accent))", "hsl(var(--primary))", "hsl(var(--destructive))", "#f59e0b", "#10b981", "#8b5cf6", "#ec4899", "#06b6d4"];
+
 export default function AdminDashboard() {
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [stats, setStats] = useState({ students: 0, files: 0, semesters: 0, departments: 0 });
+  const [downloadsBySubject, setDownloadsBySubject] = useState<{ name: string; downloads: number }[]>([]);
+  const [loginTrend, setLoginTrend] = useState<{ date: string; logins: number }[]>([]);
+  const [materialsBySemester, setMaterialsBySemester] = useState<{ name: string; count: number }[]>([]);
 
   useEffect(() => {
     // Fetch student profiles
     supabase.from("profiles").select("name, register_number, last_login, user_id").then(({ data }) => {
       setProfiles(data ?? []);
       setStats(prev => ({ ...prev, students: (data ?? []).length }));
+
+      // Build login trend from last_login dates (last 7 days)
+      const days: Record<string, number> = {};
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().split("T")[0];
+        days[key] = 0;
+      }
+      (data ?? []).forEach(p => {
+        if (p.last_login) {
+          const key = p.last_login.split("T")[0];
+          if (days[key] !== undefined) days[key]++;
+        }
+      });
+      setLoginTrend(Object.entries(days).map(([date, logins]) => ({
+        date: new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+        logins,
+      })));
     });
 
     // Fetch notifications
@@ -46,10 +71,27 @@ export default function AdminDashboard() {
       setStats(prev => ({ ...prev, semesters: count ?? 0 })));
     supabase.from("departments").select("id", { count: "exact", head: true }).then(({ count }) =>
       setStats(prev => ({ ...prev, departments: count ?? 0 })));
+
+    // Downloads by subject (top files)
+    supabase.from("files").select("title, download_count").order("download_count", { ascending: false }).limit(6)
+      .then(({ data }) => {
+        setDownloadsBySubject((data ?? []).map(f => ({
+          name: f.title.length > 20 ? f.title.substring(0, 20) + "…" : f.title,
+          downloads: f.download_count,
+        })));
+      });
+
+    // Materials by semester
+    supabase.from("files").select("semester_id").then(async ({ data: filesData }) => {
+      const { data: sems } = await supabase.from("semesters").select("id, name");
+      if (!filesData || !sems) return;
+      const counts: Record<string, number> = {};
+      filesData.forEach(f => { counts[f.semester_id] = (counts[f.semester_id] || 0) + 1; });
+      setMaterialsBySemester(sems.map(s => ({ name: s.name.replace("Semester ", "Sem "), count: counts[s.id] || 0 })).filter(s => s.count > 0));
+    });
   }, []);
 
   const today = new Date().toISOString().split("T")[0];
-
   const loggedInToday = profiles.filter(p => p.last_login && p.last_login.startsWith(today));
   const notLoggedInToday = profiles.filter(p => p.last_login && !p.last_login.startsWith(today));
   const neverLoggedIn = profiles.filter(p => !p.last_login);
@@ -101,9 +143,78 @@ export default function AdminDashboard() {
           <Button variant="outline" size="sm" asChild><Link to="/admin/departments"><Layers className="h-4 w-4 mr-1" /> Departments</Link></Button>
         </div>
 
+        {/* Charts Section */}
+        <div className="grid lg:grid-cols-3 gap-4">
+          {/* Download Statistics */}
+          <Card className="lg:col-span-2">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-accent" /> Top Downloaded Materials
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {downloadsBySubject.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-8 text-center">No download data yet</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={downloadsBySubject} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                    <Bar dataKey="downloads" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Materials by Semester Pie */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <FileText className="h-4 w-4 text-accent" /> Materials by Semester
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {materialsBySemester.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-8 text-center">No materials yet</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={220}>
+                  <PieChart>
+                    <Pie data={materialsBySemester} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={70} label={({ name, count }) => `${name}: ${count}`} labelLine={false}>
+                      {materialsBySemester.map((_, i) => (
+                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Login Trend */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-accent" /> Login Trend (Last 7 Days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <LineChart data={loginTrend} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                <Line type="monotone" dataKey="logins" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
         {/* Student Activity Monitoring */}
         <div className="grid lg:grid-cols-3 gap-4">
-          {/* Logged In Today */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -126,7 +237,6 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
 
-          {/* Not Logged In Today */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -149,7 +259,6 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
 
-          {/* Never Logged In */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm flex items-center gap-2">
