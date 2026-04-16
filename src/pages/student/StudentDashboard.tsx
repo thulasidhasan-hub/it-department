@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BookOpen, Download, FileText, Bookmark, Clock, Eye, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 const semesters = ["Semester 1", "Semester 2", "Semester 3", "Semester 4", "Semester 5", "Semester 6", "Semester 7", "Semester 8"];
 
@@ -38,6 +39,7 @@ const recentlyViewed = [
 ];
 
 export default function StudentDashboard() {
+  const { profile } = useAuth();
   const [selectedSemester, setSelectedSemester] = useState("Semester 3");
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,7 +65,7 @@ export default function StudentDashboard() {
       <div className="space-y-6 animate-fade-in">
         {/* Welcome */}
         <div className="gradient-hero rounded-2xl p-6 md:p-8">
-          <h2 className="text-xl md:text-2xl font-bold text-primary-foreground">Welcome back, Rahul! 👋</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-primary-foreground">Welcome back, {profile?.name?.split(" ")[0] ?? "Student"}! 👋</h2>
           <p className="text-primary-foreground/70 text-sm mt-1">Continue where you left off or explore new materials.</p>
         </div>
 

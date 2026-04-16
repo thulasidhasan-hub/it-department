@@ -70,52 +70,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    // IMPORTANT: onAuthStateChange must not block with awaits - use .then() pattern
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, sess) => {
+      (event, sess) => {
         setSession(sess);
         setUser(sess?.user ?? null);
-        if (sess?.user) {
-          const [userRole, userProfile] = await Promise.all([
-            fetchRole(sess.user.id),
-            fetchProfile(sess.user.id),
-          ]);
-          setRole(userRole);
-          setProfile(userProfile);
-          setLoading(false);
-
-          // Fire-and-forget: update last_login & notifications
-          supabase
-            .from("profiles")
-            .update({ last_login: new Date().toISOString() })
-            .eq("user_id", sess.user.id)
-            .then(() => {});
-
-          if (event === "SIGNED_IN" && userRole === "student" && userProfile) {
-            notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number).catch(console.error);
-          }
-        } else {
+        if (!sess?.user) {
           setRole(null);
           setProfile(null);
           setLoading(false);
+          return;
         }
+        // Use setTimeout to avoid blocking the auth callback
+        setTimeout(() => {
+          Promise.all([fetchRole(sess.user.id), fetchProfile(sess.user.id)])
+            .then(([userRole, userProfile]) => {
+              setRole(userRole);
+              setProfile(userProfile);
+              setLoading(false);
+
+              supabase.from("profiles").update({ last_login: new Date().toISOString() }).eq("user_id", sess.user.id).then(() => {});
+
+              if (event === "SIGNED_IN" && userRole === "student" && userProfile) {
+                notifyAdminOfLogin(sess.user.id, userProfile.name, userProfile.register_number).catch(console.error);
+              }
+            })
+            .catch(() => setLoading(false));
+        }, 0);
       }
     );
 
     supabase.auth.getSession().then(({ data: { session: sess } }) => {
+      if (!sess?.user) {
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
       setSession(sess);
-      setUser(sess?.user ?? null);
-      if (sess?.user) {
-        Promise.all([
-          fetchRole(sess.user.id),
-          fetchProfile(sess.user.id),
-        ]).then(([r, p]) => {
+      setUser(sess.user);
+      Promise.all([fetchRole(sess.user.id), fetchProfile(sess.user.id)])
+        .then(([r, p]) => {
           setRole(r);
           setProfile(p);
           setLoading(false);
         });
-      } else {
-        setLoading(false);
-      }
     });
 
     return () => subscription.unsubscribe();
