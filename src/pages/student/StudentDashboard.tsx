@@ -39,6 +39,7 @@ const recentlyViewed = [
 ];
 
 export default function StudentDashboard() {
+  const { profile } = useAuth();
   const [selectedSemester, setSelectedSemester] = useState("Semester 3");
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
