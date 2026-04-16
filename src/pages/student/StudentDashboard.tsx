@@ -65,7 +65,7 @@ export default function StudentDashboard() {
       <div className="space-y-6 animate-fade-in">
         {/* Welcome */}
         <div className="gradient-hero rounded-2xl p-6 md:p-8">
-          <h2 className="text-xl md:text-2xl font-bold text-primary-foreground">Welcome back, Rahul! 👋</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-primary-foreground">Welcome back, {profile?.name?.split(" ")[0] ?? "Student"}! 👋</h2>
           <p className="text-primary-foreground/70 text-sm mt-1">Continue where you left off or explore new materials.</p>
         </div>
 
