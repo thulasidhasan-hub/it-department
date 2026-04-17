@@ -84,12 +84,16 @@ export default function AdminFiles() {
   };
 
   const handleDelete = async (f: FileRow) => {
-    // Extract path from URL
+    if (!confirm(`Delete "${f.title}"? This cannot be undone.`)) return;
     const urlParts = f.file_url.split("/materials/");
     if (urlParts[1]) {
       await supabase.storage.from("materials").remove([urlParts[1]]);
     }
-    await supabase.from("files").delete().eq("id", f.id);
+    const { error } = await supabase.from("files").delete().eq("id", f.id);
+    if (error) {
+      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+      return;
+    }
     toast({ title: "File deleted" });
     fetchAll();
   };
