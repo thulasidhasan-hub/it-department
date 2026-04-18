@@ -70,7 +70,7 @@ export default function AdminFiles() {
         uploaded_by: user.id,
       });
 
-      toast({ title: "Material uploaded!" });
+      toast({ title: "✅ Uploaded successfully", description: `"${title.trim()}" is now available to students.` });
       setDialogOpen(false);
       setTitle("");
       setSemId("");
