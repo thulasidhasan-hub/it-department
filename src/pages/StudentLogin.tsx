@@ -42,7 +42,7 @@ export default function StudentLogin() {
     e.preventDefault();
     setIsLoading(true);
     const email = signupEmail || `${signupRegNo}@student.dit.edu`;
-    const { error } = await signUp(email, signupPassword, { name: signupName, register_number: signupRegNo, role: "student" });
+    const { error } = await signUp(email, signupPassword, { name: signupName, register_number: signupRegNo });
     setIsLoading(false);
     if (error) {
       toast({ title: "Sign up failed", description: error, variant: "destructive" });

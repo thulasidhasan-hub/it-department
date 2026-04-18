@@ -95,17 +95,38 @@ export default function StudentMaterials() {
     }
   };
 
+  const resolveSignedUrl = async (file: FileRow): Promise<string | null> => {
+    // Support legacy public URLs and new path-only storage refs.
+    const path = file.file_url.includes("/materials/")
+      ? file.file_url.split("/materials/")[1]
+      : file.file_url;
+    if (!path) return null;
+    const { data, error } = await supabase.storage
+      .from("materials")
+      .createSignedUrl(path, 60 * 5); // 5 minutes
+    if (error || !data?.signedUrl) return null;
+    return data.signedUrl;
+  };
+
   const handleDownload = async (file: FileRow) => {
     if (!user) return;
-    // Log download
     await supabase.from("download_logs").insert({ user_id: user.id, file_id: file.id });
-    // Increment count (best effort via RPC or just open URL)
-    window.open(file.file_url, "_blank");
+    const url = await resolveSignedUrl(file);
+    if (!url) {
+      toast({ title: "Download failed", description: "Could not access file.", variant: "destructive" });
+      return;
+    }
+    window.open(url, "_blank");
     toast({ title: "Download started", description: file.title });
   };
 
-  const handlePreview = (file: FileRow) => {
-    setPreviewUrl(file.file_url);
+  const handlePreview = async (file: FileRow) => {
+    const url = await resolveSignedUrl(file);
+    if (!url) {
+      toast({ title: "Preview failed", description: "Could not access file.", variant: "destructive" });
+      return;
+    }
+    setPreviewUrl(url);
     setPreviewTitle(file.title);
   };
 

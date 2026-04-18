@@ -10,14 +10,68 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { student_name, register_number, login_time } = await req.json()
+    // 1. Require a valid JWT
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
+    const url = Deno.env.get('SUPABASE_URL')!
+    const anon = Deno.env.get('SUPABASE_ANON_KEY')!
+    const authClient = createClient(url, anon, {
+      global: { headers: { Authorization: authHeader } },
+    })
+
+    const token = authHeader.replace('Bearer ', '')
+    const { data: claimsData, error: authError } = await authClient.auth.getClaims(token)
+    if (authError || !claimsData?.claims?.sub) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const callerId = claimsData.claims.sub as string
+
+    // 2. Parse and validate input
+    const body = await req.json().catch(() => ({}))
+    const sanitize = (v: unknown, max: number) =>
+      typeof v === 'string' ? v.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, max) : ''
+
+    const student_name = sanitize(body.student_name, 120)
+    const register_number = sanitize(body.register_number, 40) || null
+    const login_time = sanitize(body.login_time, 20)
+
+    if (!student_name || !login_time) {
+      return new Response(JSON.stringify({ error: 'Invalid input' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // 3. Use service role for admin lookup + insert
     const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
+      url,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    // Get admin email
+    // Verify caller is the actual student (defense-in-depth)
+    const { data: callerProfile } = await supabase
+      .from('profiles')
+      .select('name, register_number')
+      .eq('user_id', callerId)
+      .maybeSingle()
+
+    if (!callerProfile) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Get admin user ids
     const { data: adminRoles } = await supabase
       .from('user_roles')
       .select('user_id')
@@ -30,43 +84,30 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Get admin user emails
-    const adminEmails: string[] = []
-    for (const role of adminRoles) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('email')
-        .eq('user_id', role.user_id)
-        .single()
-      if (profile?.email) adminEmails.push(profile.email)
-    }
-
-    // Use Lovable AI gateway to send notification (log for now, as email domain isn't set up)
-    // Store the alert in notifications table for admin visibility
+    // Insert one notification per admin (using verified caller name/regno)
+    const safeName = callerProfile.name ?? student_name
+    const safeReg = callerProfile.register_number ?? register_number
     for (const role of adminRoles) {
       await supabase.from('notifications').insert({
         user_id: role.user_id,
-        message: `📧 Email Alert: ${student_name} (${register_number ?? 'N/A'}) first login today at ${login_time}`,
+        message: `📧 ${safeName} (${safeReg ?? 'N/A'}) first login today at ${login_time}`,
         type: 'email_alert',
         details: {
-          student_name,
-          register_number,
+          student_name: safeName,
+          register_number: safeReg,
           login_time,
-          admin_emails: adminEmails,
           alert_type: 'first_login_today',
         },
       })
     }
 
-    console.log(`Login alert sent for ${student_name} to admins: ${adminEmails.join(', ')}`)
-
-    return new Response(JSON.stringify({ success: true, admins_notified: adminEmails.length }), {
+    return new Response(JSON.stringify({ success: true, admins_notified: adminRoles.length }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     })
   } catch (error) {
-    console.error('Error:', error)
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error('Internal error:', error)
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
     })
