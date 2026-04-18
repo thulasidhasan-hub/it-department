@@ -60,7 +60,7 @@ export default function AdminFiles() {
 
       // Store the storage object path (not a public URL). Bucket is private — we generate
       // short-lived signed URLs at download/preview time.
-      await supabase.from("files").insert({
+      const { data: inserted, error: insertError } = await supabase.from("files").insert({
         title: title.trim(),
         file_url: path,
         file_type: ext.toUpperCase(),
@@ -68,7 +68,32 @@ export default function AdminFiles() {
         semester_id: semId,
         subject_id: subId,
         uploaded_by: user.id,
-      });
+      }).select("id").single();
+      if (insertError) throw insertError;
+
+      // Notify all students about the new material
+      try {
+        const { data: studentRoles } = await supabase
+          .from("user_roles")
+          .select("user_id")
+          .eq("role", "student");
+
+        const subjectName = getSubName(subId);
+        const semesterName = getSemName(semId);
+        const notifMessage = `New material uploaded: "${title.trim()}" (${subjectName} • ${semesterName})`;
+
+        if (studentRoles && studentRoles.length > 0) {
+          const rows = studentRoles.map((r) => ({
+            user_id: r.user_id,
+            type: "upload",
+            message: notifMessage,
+            details: { file_id: inserted?.id, subject_id: subId, semester_id: semId },
+          }));
+          await supabase.from("notifications").insert(rows);
+        }
+      } catch (notifyErr) {
+        console.error("Failed to notify students:", notifyErr);
+      }
 
       toast({ title: "✅ Uploaded successfully", description: `"${title.trim()}" is now available to students.` });
       setDialogOpen(false);
