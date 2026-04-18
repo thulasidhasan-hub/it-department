@@ -55,14 +55,14 @@ export default function AdminFiles() {
       const { error: uploadError } = await supabase.storage.from("materials").upload(path, file);
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage.from("materials").getPublicUrl(path);
-
       const sizeKB = Math.round(file.size / 1024);
       const sizeStr = sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
 
+      // Store the storage object path (not a public URL). Bucket is private — we generate
+      // short-lived signed URLs at download/preview time.
       await supabase.from("files").insert({
         title: title.trim(),
-        file_url: urlData.publicUrl,
+        file_url: path,
         file_type: ext.toUpperCase(),
         file_size: sizeStr,
         semester_id: semId,
@@ -85,9 +85,12 @@ export default function AdminFiles() {
 
   const handleDelete = async (f: FileRow) => {
     if (!confirm(`Delete "${f.title}"? This cannot be undone.`)) return;
-    const urlParts = f.file_url.split("/materials/");
-    if (urlParts[1]) {
-      await supabase.storage.from("materials").remove([urlParts[1]]);
+    // Support both legacy (full public URL) and new (path-only) storage references.
+    const storagePath = f.file_url.includes("/materials/")
+      ? f.file_url.split("/materials/")[1]
+      : f.file_url;
+    if (storagePath) {
+      await supabase.storage.from("materials").remove([storagePath]);
     }
     const { error } = await supabase.from("files").delete().eq("id", f.id);
     if (error) {
