@@ -9,7 +9,7 @@ interface AuthContext {
   profile: { name: string; register_number: string | null; department: string | null; email: string; last_login: string | null } | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, meta: { name: string; register_number?: string; role?: string }) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, meta: { name: string; register_number?: string }) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -46,21 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const todayStr = now.toISOString().split("T")[0];
       const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
-      await supabase.from("notifications").insert({
-        user_id: userId,
-        message: `${userName} (${regNo ?? "N/A"}) logged in at ${timeStr}`,
-        type: "login",
-        details: { student_name: userName, register_number: regNo, login_date: todayStr, login_time: timeStr },
-      });
-
-      // Log activity
+      // Log activity for the current user (allowed by RLS: user_id = auth.uid())
       await supabase.from("activity_logs").insert({
         user_id: userId,
         action: "login",
         details: { date: todayStr, time: timeStr },
       });
 
-      // Trigger edge function for email alert
+      // Admin notifications are created server-side by the edge function (service role).
       supabase.functions.invoke("notify-admin-login", {
         body: { student_name: userName, register_number: regNo, login_time: timeStr },
       }).catch(console.error);
@@ -142,11 +135,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error?.message ?? null };
   };
 
-  const signUp = async (email: string, password: string, meta: { name: string; register_number?: string; role?: string }) => {
+  const signUp = async (email: string, password: string, meta: { name: string; register_number?: string }) => {
+    // Strip any client-supplied role to prevent privilege escalation via signup metadata.
+    const safeMeta = { name: meta.name, register_number: meta.register_number };
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: meta, emailRedirectTo: window.location.origin },
+      options: { data: safeMeta, emailRedirectTo: window.location.origin },
     });
     return { error: error?.message ?? null };
   };
