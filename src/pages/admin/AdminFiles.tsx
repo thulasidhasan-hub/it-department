@@ -33,7 +33,7 @@ export default function AdminFiles() {
   const fetchAll = async () => {
     const [f, sem, sub] = await Promise.all([
       supabase.from("files").select("*").order("created_at", { ascending: false }),
-      supabase.from("semesters").select("id, name").order("name"),
+      supabase.from("semesters").select("id, name, department_id").order("name"),
       supabase.from("subjects").select("id, name, semester_id").order("name"),
     ]);
     setFiles(f.data ?? []);
@@ -71,20 +71,45 @@ export default function AdminFiles() {
       }).select("id").single();
       if (insertError) throw insertError;
 
-      // Notify all students about the new material
+      // Notify only students enrolled in this semester's department
       try {
-        const { data: studentRoles } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "student");
-
         const subjectName = getSubName(subId);
         const semesterName = getSemName(semId);
         const notifMessage = `New material uploaded: "${title.trim()}" (${subjectName} • ${semesterName})`;
 
-        if (studentRoles && studentRoles.length > 0) {
-          const rows = studentRoles.map((r) => ({
-            user_id: r.user_id,
+        const sem = semesters.find((s) => s.id === semId) as any;
+        const departmentId: string | undefined = sem?.department_id;
+        let departmentName: string | null = null;
+        if (departmentId) {
+          const { data: dept } = await supabase
+            .from("departments")
+            .select("name")
+            .eq("id", departmentId)
+            .maybeSingle();
+          departmentName = dept?.name ?? null;
+        }
+
+        const { data: studentRoles } = await supabase
+          .from("user_roles")
+          .select("user_id")
+          .eq("role", "student");
+        const studentIds = (studentRoles ?? []).map((r) => r.user_id);
+
+        let targetIds: string[] = studentIds;
+        if (departmentName && studentIds.length > 0) {
+          const { data: matchingProfiles } = await supabase
+            .from("profiles")
+            .select("user_id")
+            .in("user_id", studentIds)
+            .eq("department", departmentName);
+          const matched = (matchingProfiles ?? []).map((p) => p.user_id);
+          // Fall back to all students if no profile has the department set yet
+          targetIds = matched.length > 0 ? matched : studentIds;
+        }
+
+        if (targetIds.length > 0) {
+          const rows = targetIds.map((uid) => ({
+            user_id: uid,
             type: "upload",
             message: notifMessage,
             details: { file_id: inserted?.id, subject_id: subId, semester_id: semId },
