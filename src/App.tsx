@@ -1,24 +1,26 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import AdminLogin from "./pages/AdminLogin";
-import StudentLogin from "./pages/StudentLogin";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminDepartments from "./pages/admin/AdminDepartments";
-import AdminSemesters from "./pages/admin/AdminSemesters";
-import AdminSubjects from "./pages/admin/AdminSubjects";
-import AdminFiles from "./pages/admin/AdminFiles";
-import AdminStudents from "./pages/admin/AdminStudents";
-import AdminLogs from "./pages/admin/AdminLogs";
-import StudentDashboard from "./pages/student/StudentDashboard";
-import StudentMaterials from "./pages/student/StudentMaterials";
-import StudentProfile from "./pages/student/StudentProfile";
+
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin"));
+const StudentLogin = lazy(() => import("./pages/StudentLogin"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminDepartments = lazy(() => import("./pages/admin/AdminDepartments"));
+const AdminSemesters = lazy(() => import("./pages/admin/AdminSemesters"));
+const AdminSubjects = lazy(() => import("./pages/admin/AdminSubjects"));
+const AdminFiles = lazy(() => import("./pages/admin/AdminFiles"));
+const AdminStudents = lazy(() => import("./pages/admin/AdminStudents"));
+const AdminLogs = lazy(() => import("./pages/admin/AdminLogs"));
+const StudentDashboard = lazy(() => import("./pages/student/StudentDashboard"));
+const StudentMaterials = lazy(() => import("./pages/student/StudentMaterials"));
+const StudentProfile = lazy(() => import("./pages/student/StudentProfile"));
 
 const queryClient = new QueryClient();
 
@@ -29,6 +31,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/admin-login" element={<AdminLogin />} />
@@ -45,6 +48,7 @@ const App = () => (
             <Route path="/student/profile" element={<ProtectedRoute requiredRole="student"><StudentProfile /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
