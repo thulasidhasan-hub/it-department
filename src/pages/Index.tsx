@@ -28,7 +28,7 @@ const stats = [
 export default function Index() {
   return (
     <AppLayout variant="public" title="Home">
-      <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">
+      <div className="max-w-6xl mx-auto space-y-8">
         {/* Hero Section */}
         <section className="gradient-hero rounded-2xl p-8 md:p-12 text-center space-y-4">
           <h1 className="text-2xl md:text-4xl lg:text-5xl font-extrabold text-primary-foreground leading-tight">
