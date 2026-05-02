@@ -11,4 +11,10 @@ User-agent: facebookexternalhit
 Allow: /
 
 User-agent: *
-Allow: /
+Allow: /$
+Allow: /student-login
+Allow: /admin-login
+Disallow: /admin/
+Disallow: /student/
+
+Sitemap: https://it-department.lovable.app/sitemap.xml

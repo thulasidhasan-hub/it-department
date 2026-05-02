@@ -9,6 +9,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Performance = lazy(() => import("./pages/Performance"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const StudentLogin = lazy(() => import("./pages/StudentLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -34,6 +35,7 @@ const App = () => (
           <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/performance" element={<Performance />} />
             <Route path="/admin-login" element={<AdminLogin />} />
             <Route path="/student-login" element={<StudentLogin />} />
             <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
