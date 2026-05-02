@@ -1,19 +1,43 @@
+# Public routes:    /, /student-login, /admin-login, /performance
+# Protected routes: /admin/*, /student/* (auth-gated, must not be indexed)
+
 User-agent: Googlebot
 Allow: /
+Allow: /student-login
+Allow: /admin-login
+Allow: /performance
+Disallow: /admin/
+Disallow: /student/
 
 User-agent: Bingbot
 Allow: /
+Allow: /student-login
+Allow: /admin-login
+Allow: /performance
+Disallow: /admin/
+Disallow: /student/
 
 User-agent: Twitterbot
 Allow: /
+Allow: /student-login
+Allow: /admin-login
+Allow: /performance
+Disallow: /admin/
+Disallow: /student/
 
 User-agent: facebookexternalhit
 Allow: /
-
-User-agent: *
-Allow: /$
 Allow: /student-login
 Allow: /admin-login
+Allow: /performance
+Disallow: /admin/
+Disallow: /student/
+
+User-agent: *
+Allow: /
+Allow: /student-login
+Allow: /admin-login
+Allow: /performance
 Disallow: /admin/
 Disallow: /student/
 
