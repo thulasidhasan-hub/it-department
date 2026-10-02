@@ -315,6 +315,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      audit_security_definer_privileges: {
+        Args: never
+        Returns: {
+          anon_can_execute: boolean
+          authenticated_can_execute: boolean
+          function_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
