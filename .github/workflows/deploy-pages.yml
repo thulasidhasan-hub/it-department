@@ -32,7 +32,7 @@ jobs:
 
       - name: Build
         env:
-          BASE_PATH: /it-department/
+          BASE_PATH: /it-department-materials/
         run: npm run build
 
       - name: Prepare Pages artifact
